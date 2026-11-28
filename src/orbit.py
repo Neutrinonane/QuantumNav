@@ -35,20 +35,45 @@ def calculate_gravitational_acceleration(position):
     )
 
     return acceleration
+
+def rk4_step(position, velocity, dt):
+
+    # k1
+    k1_position = velocity
+    k1_velocity = calculate_gravitational_acceleration(position)
+
+    # k2
+    k2_position = velocity + 0.5 * dt * k1_velocity
+    k2_velocity = calculate_gravitational_acceleration(
+        position + 0.5 * dt * k1_position
+    )
+
+    # k3
+    k3_position = velocity + 0.5 * dt * k2_velocity
+    k3_velocity = calculate_gravitational_acceleration(
+        position + 0.5 * dt * k2_position
+    )
+
+    # k4
+    k4_position = velocity + dt * k3_velocity
+    k4_velocity = calculate_gravitational_acceleration(
+        position + dt * k3_position
+    )
+
+    new_position = position + (dt / 6) * (
+        k1_position + 2*k2_position + 2*k3_position + k4_position
+    )
+
+    new_velocity = velocity + (dt / 6) * (
+        k1_velocity + 2*k2_velocity + 2*k3_velocity + k4_velocity
+    )
+
+    return new_position, new_velocity
+
 acceleration_km_s2 = calculate_gravitational_acceleration(
     position_km
 )
-time_step_s = 1.0
 
-
-new_velocity_km_s = (
-    velocity_km_s + acceleration_km_s2 * time_step_s
-)
-
-
-new_position_km = (
-    position_km + velocity_km_s * time_step_s
-)
 dt = 1.0  
 simulation_time = 3600  
 
@@ -59,27 +84,18 @@ current_position_km = position_km.copy()
 current_velocity_km_s = velocity_km_s.copy()
 x_positions = []
 y_positions = []
+
 for step in range(steps):
 
-    
-    acceleration_km_s2 = (
-        -EARTH_MU_KM3_S2
-        * current_position_km
-        / np.linalg.norm(current_position_km)**3
+    current_position_km, current_velocity_km_s = rk4_step(
+        current_position_km,
+        current_velocity_km_s,
+        dt
     )
 
-    current_velocity_km_s = (
-        current_velocity_km_s
-        + acceleration_km_s2 * dt
-    )
-
-    
-    current_position_km = (
-        current_position_km
-        + current_velocity_km_s * dt
-    )
     x_positions.append(current_position_km[0])
     y_positions.append(current_position_km[1])
+
     
 
 final_radius_km = np.linalg.norm(current_position_km)
